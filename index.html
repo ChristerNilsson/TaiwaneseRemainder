@@ -23,6 +23,7 @@
       .actions { display: flex; gap: 10px }
       button { flex: 1; background: #344967; color: white; font: inherit; font-weight: 600; border: 0; border-radius: 12px; min-height: 48px; cursor: pointer; touch-action: manipulation }
       #confirm { background: #73e5d1; color: #102135 }
+      #solve { flex: none; font-variant-numeric: tabular-nums }
       button:disabled { opacity: .53; cursor: default }
       button:active:enabled { filter: brightness(1.25) }
       main { flex: 1; min-width: 0; height: 100vh; height: 100dvh }
@@ -43,9 +44,10 @@
       <div id="level"></div>
       <div id="steps"></div>
       <div class="actions"><button id="restart">Reset</button><button id="confirm">OK</button></div>
-      <p>Use all steps to turn every clock green. Point all hands to 12.</p>
-      <p>Tap a clock to advance. Tap &minus; to undo a step.</p>
-      <div class="actions"><button id="share">Copy link</button><button id="solve">Solution</button></div>
+      <p>Use all steps to turn every clock green. Point all hands up.</p>
+      <p>Tap a clock to advance.</p>
+      <p>Tap &minus; to undo a step.</p>
+      <button id="solve" disabled>Solution</button>
       <p id="choices"></p>
       <div id="answer" aria-live="polite"></div>
     </aside>

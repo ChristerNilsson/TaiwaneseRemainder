@@ -4,7 +4,7 @@ const ui = {};
 const RED = '#b63349';
 const GREEN = '#08795e';
 const WHITE = '#fff';
-const DELAY = 60; // Seconds per step before the solution is available.
+const DELAY = 5; // Seconds per step before the solution is available.
 let dialRadius = 0;
 let clocks = [];
 let game = {level: 0};
@@ -22,7 +22,7 @@ function reset() {
 }
 
 function setup() {
-  for (const id of ['restart', 'confirm', 'share', 'solve', 'answer', 'level', 'steps', 'choices', 'board']) {
+  for (const id of ['restart', 'confirm', 'solve', 'answer', 'level', 'steps', 'choices', 'board']) {
     ui[id] = document.getElementById(id);
   }
   createCanvas(1, 1).parent(ui.board);
@@ -34,33 +34,31 @@ function setup() {
   ui.confirm.onclick = function() {
     return newGame(game.steps === game.totalSteps ? 1 : -1);
   };
-  ui.share.onclick = function() {
-    copyToClipboard(game.url);
-    this.textContent = 'Copied';
-  };
   ui.solve.onclick = function() {
-    ui.answer.textContent = solve(game.ticks, game.total, game.steps).join(' ');
+    const {ticks, rests, steps} = game;
+    // Shared links contain only the clock positions. Older puzzles can
+    // have several matching sums, so try each until one fits exactly.
+    let answer;
+    for (let sum = steps * ticks[0]; sum <= steps * _.last(ticks); sum++) {
+      if (!ticks.every((tick, i) => sum % tick === rests[i])) continue;
+      answer = solve(ticks, sum, steps) || solveDP(ticks, sum, steps);
+      if (answer) break;
+    }
+    ui.answer.textContent = answer ? answer.join(' ') : 'No solution';
     solutionTimer = millis();
-    this.disabled = true;
+    updateSolutionButton();
   };
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(location.hash.startsWith('#level=') ? location.hash.slice(1) : location.search);
   if (params.has('level') && params.has('ticks') && params.has('rests')) {
     game = {
       level: Number(params.get('level')),
       ticks: params.get('ticks').split(',').map(Number),
-      rests: params.get('rests').split(',').map(Number),
-      url: window.location.href
+      rests: params.get('rests').split(',').map(Number)
     };
     startPuzzle();
     return;
   }
-  const saved = JSON.parse(localStorage.getItem('TaiwaneseRemainder'));
-  if (saved && saved.level != null) {
-    game = saved;
-    startPuzzle();
-  } else {
-    newGame(0);
-  }
+  newGame(0);
 }
 
 function windowResized() {
@@ -160,7 +158,6 @@ class Clock {
     if (this.count + step < 0) {
       return;
     }
-    ui.share.textContent = 'Copy link';
     const tick = step * this.tick;
     game.totalPoints += tick;
     game.totalSteps += step;
@@ -172,13 +169,14 @@ class Clock {
 function newGame(delta) {
   const level = Math.max(0, game.level + delta);
   game = createProblem(level);
-  if (!window.location.search) {
-    localStorage.setItem('TaiwaneseRemainder', JSON.stringify(game));
-  }
   startPuzzle();
 }
 
 function startPuzzle() {
+  const {level, ticks, rests} = game;
+  // Local files can change their fragment without reloading the page.
+  const prefix = location.protocol === 'file:' ? '#' : '?';
+  history.replaceState(null, '', prefix + 'level=' + level + '&ticks=' + ticks + '&rests=' + rests);
   N = Math.max(1, Math.floor(map(game.level, 0, 100, 60, 10)));
   game.steps = stepsForLevel(game.level);
   game.combinations = combinations(game.steps, game.ticks.length);
@@ -186,8 +184,8 @@ function startPuzzle() {
   game.totalSteps = 0;
   game.totalPoints = 0;
   solutionTimer = millis();
+  updateSolutionButton();
   ui.answer.textContent = '';
-  ui.share.textContent = 'Copy link';
   ui.level.textContent = `Level ${game.level}`;
   ui.choices.textContent = `Combinations: ${short(game.combinations)}`;
   windowResized();
@@ -202,10 +200,16 @@ function draw() {
     ui.steps.textContent = `${remaining} ${remaining === 1 ? 'step' : 'steps'} left`;
     ui.restart.disabled = game.totalSteps === 0;
   }
-  const available = (game.total != null) && millis() > solutionTimer + DELAY * 1000 * game.steps;
-  if (ui.solve.disabled === available) {
-    ui.solve.disabled = !available;
-  }
+  updateSolutionButton();
+}
+
+function updateSolutionButton() {
+  const seconds = Math.max(0, Math.ceil(DELAY * game.steps - (millis() - solutionTimer) / 1000));
+  if (ui.seconds === seconds) return;
+  ui.seconds = seconds;
+  ui.solve.disabled = seconds > 0;
+  const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  ui.solve.textContent = seconds ? 'Solution ' + time : 'Solution';
 }
 
 function mousePressed(event) {

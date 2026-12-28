@@ -1,8 +1,6 @@
 # 028-TaiwaneseRemainder
 
-[Try it!](https://christernilsson.github.io/TaiwaneseRemainder/index.html)
-
-Open `index.html` directly to run the game. Edit `js/sketch.js` and `js/utils.js` directly in JavaScript. No build step is required.
+[Try it!](https://christernilsson.github.io/TaiwaneseRemainder)
 
 Use exactly the number of steps shown.
 
@@ -12,13 +10,15 @@ Click on a clock ticks all clocks the number of ticks this clock has.
 
 Tap the minus button below a clock to undo one step on that clock.
 
-Reset undoes all clicks
+Reset undoes all clicks on the current puzzle.
+
+For a total reset, open [the game](https://christernilsson.github.io/TaiwaneseRemainder/index.html) without URL parameters. This starts a new puzzle at level 0.
 
 Clicking ok produces a new challenge.
 
-Click "Copy link" to copy the puzzle URL.
+Copy the current puzzle URL from the address bar to share it.
 
-A solution will be available after steps minutes.
+The Solution button counts down five seconds per step before it becomes available.
 It shows the number of clicks per clock.
 
 Combinations shows the number of combinations.
@@ -26,6 +26,19 @@ Combinations shows the number of combinations.
 * Clocks: 2 and 3
 * Steps: 2
 * Combinations: 2+2=4, 2+3=5 and 3+3=6, that is three combinations.
+
+## Puzzle generation
+
+Breadth-first search (BFS) visits each clock position once, starting at zero.
+Each click adds one clock's size to the running sum. Sums that differ by
+a multiple of the product of the distinct primes give the same position.
+The game samples a position first reached at the requested step count.
+If that layer is empty, it draws new clocks.
+
+In `js/utils.js`, `solve(ticks, sum, n)` reconstructs a BFS path when
+the shortest solution takes exactly `n` clicks. The original
+`solveDP(ticks, sum, n)` searches for an exact sum in exactly `n` clicks
+and remains available for comparison and older saves.
 
 ## Solution using Wolfram Language
 

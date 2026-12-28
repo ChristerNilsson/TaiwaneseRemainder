@@ -10,19 +10,62 @@ function createProblem(level) {
   const steps = stepsForLevel(level);
   const count = 2 + Math.floor(level / 5);
   const limit = constrain(Math.floor(map(steps, 1, 125, 4, PRIMES.length)), 4, PRIMES.length);
-  const ticks = _.sample(PRIMES.slice(0, limit + 1), count).sort((a, b) => a - b);
-  let total;
+  const pool = PRIMES.slice(0, limit + 1);
+  let ticks, layer;
   do {
-    total = _.random(steps * ticks[0], steps * _.last(ticks));
-  } while (!solve(ticks, total, steps));
+    ticks = _.sample(pool, count).sort((a, b) => a - b);
+    layer = bfs(ticks, steps).layer;
+  } while (!layer.length);
+  const total = _.sample(layer);
 
   const rests = ticks.map(tick => total % tick);
-  const path = window.location.href.split('?')[0];
-  const url = `${path}?level=${level}&ticks=${ticks}&rests=${rests}`;
-  return {level, ticks, rests, url, total};
+  return {level, ticks, rests, total};
+}
+
+function bfs(ticks, steps) {
+  // Distinct primes give a common period equal to their product.
+  // Beyond the largest possible sum no wraparound can occur.
+  const maxSum = steps * Math.max(...ticks);
+  let period = 1;
+  for (const tick of ticks) {
+    period *= tick;
+    if (period > maxSum) break;
+  }
+  const seen = new Set([0]);
+  const parent = new Map();
+  let layer = [0];
+  for (let depth = 0; depth < steps && layer.length; depth++) {
+    const next = [];
+    for (const sum of layer) {
+      for (let i = 0; i < ticks.length; i++) {
+        const total = sum + ticks[i];
+        const state = total % period;
+        if (seen.has(state)) continue;
+        seen.add(state);
+        parent.set(total, i);
+        next.push(total);
+      }
+    }
+    layer = next;
+  }
+  return {layer, parent};
 }
 
 function solve(ticks, sum, n) {
+  console.log(`solve(${ticks}, ${sum}, ${n})`);
+  const {layer, parent} = bfs(ticks, n);
+  let total = layer.find(value => ticks.every(tick => value % tick === sum % tick));
+  if (total == null) return null;
+  const counts = ticks.map(() => 0);
+  while (total > 0) {
+    const i = parent.get(total);
+    counts[i]++;
+    total -= ticks[i];
+  }
+  return counts;
+}
+
+function solveDP(ticks, sum, n) {
   // Start with all moves on the smallest clock, then transfer one move at a time.
   const table = new Array(sum + 1).fill(null);
   const first = n * ticks[0];
@@ -46,16 +89,8 @@ function solve(ticks, sum, n) {
   return table[sum];
 }
 
-assert([5, 1, 0, 0, 0, 4], solve([2, 3, 5, 7, 11, 13], 65, 10));
-
-function copyToClipboard(s) {
-  const el = document.createElement('textarea');
-  el.value = s;
-  document.body.appendChild(el);
-  el.select();
-  document.execCommand('copy');
-  document.body.removeChild(el);
-}
+assert([5, 1, 0, 0, 0, 4], solveDP([2, 3, 5, 7, 11, 13], 65, 10));
+assert([0, 0, 0, 5], solve([2, 3, 5, 7], 35, 5));
 
 function factorial(n) {
   return n <= 1 ? 1 : n * factorial(n - 1);
