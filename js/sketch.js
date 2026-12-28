@@ -9,7 +9,7 @@ let dialRadius = 0;
 let clocks = [];
 let game = {level: 0};
 let N = 60;
-let solutionTimer = 0;
+let solutionReadyAt = 0;
 
 function modulo(value, divisor) {
   return ((value % divisor) + divisor) % divisor;
@@ -45,8 +45,6 @@ function setup() {
       if (answer) break;
     }
     ui.answer.textContent = answer ? answer.join(' ') : 'No solution';
-    solutionTimer = millis();
-    updateSolutionButton();
   };
   const params = new URLSearchParams(location.hash.startsWith('#level=') ? location.hash.slice(1) : location.search);
   if (params.has('level') && params.has('ticks') && params.has('rests')) {
@@ -55,7 +53,7 @@ function setup() {
       ticks: params.get('ticks').split(',').map(Number),
       rests: params.get('rests').split(',').map(Number)
     };
-    startPuzzle();
+    startPuzzle(history.state);
     return;
   }
   newGame(0);
@@ -168,22 +166,25 @@ class Clock {
 
 function newGame(delta) {
   const level = Math.max(0, game.level + delta);
-  game = createProblem(level);
+  game = createProblem(level, game.ticks);
   startPuzzle();
 }
 
-function startPuzzle() {
+function startPuzzle(saved = null) {
   const {level, ticks, rests} = game;
   // Local files can change their fragment without reloading the page.
   const prefix = location.protocol === 'file:' ? '#' : '?';
-  history.replaceState(null, '', prefix + 'level=' + level + '&ticks=' + ticks + '&rests=' + rests);
+  const puzzle = prefix + 'level=' + level + '&ticks=' + ticks + '&rests=' + rests;
   N = Math.max(1, Math.floor(map(game.level, 0, 100, 60, 10)));
   game.steps = stepsForLevel(game.level);
   game.combinations = combinations(game.steps, game.ticks.length);
   clocks = game.ticks.map((tick, i) => new Clock(game.rests[i], tick));
   game.totalSteps = 0;
   game.totalPoints = 0;
-  solutionTimer = millis();
+  const delay = DELAY * game.steps * 1000;
+  solutionReadyAt = saved?.puzzle === puzzle && saved.delay === delay && Number.isFinite(saved.solutionReadyAt)
+    ? saved.solutionReadyAt : Date.now() + delay;
+  history.replaceState({puzzle, delay, solutionReadyAt}, '', puzzle);
   updateSolutionButton();
   ui.answer.textContent = '';
   ui.level.textContent = `Level ${game.level}`;
@@ -204,7 +205,7 @@ function draw() {
 }
 
 function updateSolutionButton() {
-  const seconds = Math.max(0, Math.ceil(DELAY * game.steps - (millis() - solutionTimer) / 1000));
+  const seconds = Math.max(0, Math.ceil((solutionReadyAt - Date.now()) / 1000));
   if (ui.seconds === seconds) return;
   ui.seconds = seconds;
   ui.solve.disabled = seconds > 0;

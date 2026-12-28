@@ -19,6 +19,7 @@ Clicking ok produces a new challenge.
 Copy the current puzzle URL from the address bar to share it.
 
 The Solution button counts down five seconds per step before it becomes available.
+Reset, reloading the same tab and showing the solution keep the original deadline.
 It shows the number of clicks per clock.
 
 Combinations shows the number of combinations.
@@ -32,8 +33,14 @@ Combinations shows the number of combinations.
 Breadth-first search (BFS) visits each clock position once, starting at zero.
 Each click adds one clock's size to the running sum. Sums that differ by
 a multiple of the product of the distinct primes give the same position.
-The game samples a position first reached at the requested step count.
-If that layer is empty, it draws new clocks.
+Starting at 2, the game skips one or two primes in total. With eight
+clocks the largest prime is 23 or 29. Consecutive new puzzles use
+different clock sets.
+
+The game only considers positions first reached at the requested step count.
+It tries several clock sets and favors solutions that use more distinct
+clocks. This preference also breaks ties between equally short BFS paths.
+It does not guarantee the fewest possible zeros.
 
 In `js/utils.js`, `solve(ticks, sum, n)` reconstructs a BFS path when
 the shortest solution takes exactly `n` clicks. The original

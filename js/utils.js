@@ -1,22 +1,31 @@
 'use strict';
 
-const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113];
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151];
 
 function stepsForLevel(level) {
   return level % 5 + Math.floor(level / 5) + 1;
 }
 
-function createProblem(level) {
+function createProblem(level, previous = []) {
   const steps = stepsForLevel(level);
-  const count = 2 + Math.floor(level / 5);
-  const limit = constrain(Math.floor(map(steps, 1, 125, 4, PRIMES.length)), 4, PRIMES.length);
-  const pool = PRIMES.slice(0, limit + 1);
-  let ticks, layer;
-  do {
-    ticks = _.sample(pool, count).sort((a, b) => a - b);
-    layer = bfs(ticks, steps).layer;
-  } while (!layer.length);
-  const total = _.sample(layer);
+  const count = Math.min(30, 2 + Math.floor(level / 5));
+  let best;
+  for (let attempt = 0; attempt < 5 || !best; attempt++) {
+    // Include the last prime so exactly one or two smaller primes are skipped.
+    const last = count - 1 + _.random(1, 2);
+    const ticks = _.sample(PRIMES.slice(0, last), count - 1).sort((a, b) => a - b);
+    ticks.push(PRIMES[last]);
+    if (_.isEqual(ticks, previous)) continue;
+    const {layer, diversity} = bfs(ticks, steps);
+    if (!layer.length) continue;
+    const score = Math.max(...layer.map(sum => diversity.get(sum)));
+    if (!best || score > best.score) {
+      const total = _.sample(layer.filter(sum => diversity.get(sum) === score));
+      best = {ticks, total, score};
+    }
+    if (score === Math.min(count, steps)) break;
+  }
+  const {ticks, total} = best;
 
   const rests = ticks.map(tick => total % tick);
   return {level, ticks, rests, total};
@@ -33,22 +42,32 @@ function bfs(ticks, steps) {
   }
   const seen = new Set([0]);
   const parent = new Map();
+  // A bit per clock (at most 30). Prefer more distinct clocks on ties.
+  const masks = new Map([[0, 0]]);
+  const diversity = new Map([[0, 0]]);
   let layer = [0];
   for (let depth = 0; depth < steps && layer.length; depth++) {
-    const next = [];
+    const next = new Map();
     for (const sum of layer) {
+      const mask = masks.get(sum);
+      const used = diversity.get(sum);
       for (let i = 0; i < ticks.length; i++) {
         const total = sum + ticks[i];
         const state = total % period;
         if (seen.has(state)) continue;
-        seen.add(state);
+        const bit = 1 << i;
+        const score = used + ((mask & bit) ? 0 : 1);
+        if (next.has(state) && diversity.get(next.get(state)) >= score) continue;
+        next.set(state, total);
+        masks.set(total, mask | bit);
+        diversity.set(total, score);
         parent.set(total, i);
-        next.push(total);
       }
     }
-    layer = next;
+    for (const state of next.keys()) seen.add(state);
+    layer = Array.from(next.values());
   }
-  return {layer, parent};
+  return {layer, parent, diversity};
 }
 
 function solve(ticks, sum, n) {
