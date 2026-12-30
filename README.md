@@ -12,7 +12,7 @@ Tap the minus button below a clock to undo one step on that clock.
 
 Reset undoes all clicks on the current puzzle.
 
-For a total reset, open [the game](https://christernilsson.github.io/TaiwaneseRemainder/index.html) without URL parameters.
+For a total reset, open [the game](https://christernilsson.github.io/TaiwaneseRemainder) without URL parameters.
 
 Start with two clocks and one click. Press OK after solving a puzzle to
 add one clock, up to 30. An incorrect answer removes one clock, down to two.
