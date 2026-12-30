@@ -66,7 +66,7 @@ Solve in two steps
 
 ![237](237.png)
 
-[Try it](https://christernilsson.github.io/TaiwaneseRemainder/index.html?steps=2&ticks=2,3,7&rests=0,1,3)
+[Try it](https://christernilsson.github.io/TaiwaneseRemainder?steps=2&ticks=2,3,7&rests=0,1,3)
 
 ### Phase 1
 
