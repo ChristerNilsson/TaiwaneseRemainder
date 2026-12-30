@@ -1,4 +1,4 @@
-# 028-TaiwaneseRemainder
+# TaiwaneseRemainder
 
 [Try it!](https://christernilsson.github.io/TaiwaneseRemainder)
 
