@@ -22,7 +22,7 @@ function reset() {
 }
 
 function setup() {
-  for (const id of ['restart', 'confirm', 'increase', 'solve', 'answer', 'wheels', 'steps', 'choices', 'board']) {
+  for (const id of ['restart', 'confirm', 'increase', 'solve', 'answer', 'clocks', 'steps', 'choices', 'board']) {
     ui[id] = document.getElementById(id);
   }
   createCanvas(1, 1).parent(ui.board);
@@ -188,7 +188,7 @@ function startPuzzle(saved = null) {
   history.replaceState({puzzle, delay, solutionReadyAt}, '', puzzle);
   updateSolutionButton();
   ui.answer.textContent = '';
-  ui.wheels.textContent = `${ticks.length} wheels`;
+  ui.clocks.textContent = `${ticks.length} clocks`;
   ui.choices.textContent = `Combinations: ${short(game.combinations)}`;
   windowResized();
 }
