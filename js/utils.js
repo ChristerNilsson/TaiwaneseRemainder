@@ -2,17 +2,16 @@
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151];
 
-function stepsForLevel(level) {
-  return level % 5 + Math.floor(level / 5) + 1;
-}
+const MAX_STEPS = _.last(PRIMES) - 1;
 
-function createProblem(level, previous = []) {
-  const steps = stepsForLevel(level);
-  const count = Math.min(30, 2 + Math.floor(level / 5));
+function createProblem(previous, steps, count) {
+  // With a prime above steps, repeating the smallest clock cannot wrap
+  // around the common period, so the requested BFS layer always exists.
+  const minimum = PRIMES.findIndex(prime => prime > steps);
+  if (minimum < 0) throw new RangeError('Too many steps');
   let best;
   for (let attempt = 0; attempt < 5 || !best; attempt++) {
-    // Include the last prime so exactly one or two smaller primes are skipped.
-    const last = count - 1 + _.random(1, 2);
+    const last = Math.max(minimum, count - 1 + _.random(1, 2));
     const ticks = _.sample(PRIMES.slice(0, last), count - 1).sort((a, b) => a - b);
     ticks.push(PRIMES[last]);
     if (_.isEqual(ticks, previous)) continue;
@@ -28,7 +27,7 @@ function createProblem(level, previous = []) {
   const {ticks, total} = best;
 
   const rests = ticks.map(tick => total % tick);
-  return {level, ticks, rests, total};
+  return {ticks, rests, total, steps};
 }
 
 function bfs(ticks, steps) {
@@ -118,11 +117,14 @@ function factorial(n) {
 assert(6, factorial(3));
 
 function combinations(n, k) {
-  return factorial(n + k - 1) / factorial(k - 1) / factorial(n);
+  let result = 1;
+  for (let i = 1; i < k; i++) result = result * (n + i) / i;
+  return result;
 }
 
 function short(n) {
   const m = Math.floor(Math.log10(n) / 3);
+  if (m >= 5) return n.toExponential(2);
   return Math.round(n / 1000 ** m) + " KMGT"[m];
 }
 

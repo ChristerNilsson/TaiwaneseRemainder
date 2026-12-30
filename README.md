@@ -12,9 +12,12 @@ Tap the minus button below a clock to undo one step on that clock.
 
 Reset undoes all clicks on the current puzzle.
 
-For a total reset, open [the game](https://christernilsson.github.io/TaiwaneseRemainder/index.html) without URL parameters. This starts a new puzzle at level 0.
+For a total reset, open [the game](https://christernilsson.github.io/TaiwaneseRemainder/index.html) without URL parameters.
 
-Clicking ok produces a new challenge.
+Start with two clocks and one click. Press OK after solving a puzzle to
+add one clock, up to 30. An incorrect answer removes one clock, down to two.
+The number of steps stays the same until you press **Steps++**.
+This adds one step and starts a new puzzle with two clocks (up to 150 steps).
 
 Copy the current puzzle URL from the address bar to share it.
 
@@ -33,9 +36,10 @@ Combinations shows the number of combinations.
 Breadth-first search (BFS) visits each clock position once, starting at zero.
 Each click adds one clock's size to the running sum. Sums that differ by
 a multiple of the product of the distinct primes give the same position.
-Starting at 2, the game skips one or two primes in total. With eight
+Starting at 2, the game normally skips one or two primes in total. With eight
 clocks the largest prime is 23 or 29. Consecutive new puzzles use
-different clock sets.
+different clock sets. For longer puzzles the largest prime is increased
+if needed to exceed the step count.
 
 The game only considers positions first reached at the requested step count.
 It tries several clock sets and favors solutions that use more distinct
@@ -45,7 +49,7 @@ It does not guarantee the fewest possible zeros.
 In `js/utils.js`, `solve(ticks, sum, n)` reconstructs a BFS path when
 the shortest solution takes exactly `n` clicks. The original
 `solveDP(ticks, sum, n)` searches for an exact sum in exactly `n` clicks
-and remains available for comparison and older saves.
+and remains available for comparison.
 
 ## Solution using Wolfram Language
 
@@ -62,7 +66,7 @@ Solve in two steps
 
 ![237](237.png)
 
-[Try it](https://christernilsson.github.io/TaiwaneseRemainder/index.html?level=5&ticks=2,3,7&rests=0,1,3)
+[Try it](https://christernilsson.github.io/TaiwaneseRemainder/index.html?steps=2&ticks=2,3,7&rests=0,1,3)
 
 ### Phase 1
 

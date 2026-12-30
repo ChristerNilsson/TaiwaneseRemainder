@@ -18,12 +18,12 @@
       aside { width: 276px; padding: 28px 22px; background: #1b293e; display: flex; flex-direction: column; gap: 18px }
       h1 { margin: 0; font-size: 23px; line-height: 1.2 }
       p { margin: 0; color: #c1cfe3 }
-      #level { color: #73e5d1; font-weight: bold }
+      #wheels { color: #73e5d1; font-weight: bold }
       #steps { font-size: 30px; font-weight: bold }
       .actions { display: flex; gap: 10px }
       button { flex: 1; background: #344967; color: white; font: inherit; font-weight: 600; border: 0; border-radius: 12px; min-height: 48px; cursor: pointer; touch-action: manipulation }
       #confirm { background: #73e5d1; color: #102135 }
-      #solve { flex: none; font-variant-numeric: tabular-nums }
+      #solve, #increase { flex: none; font-variant-numeric: tabular-nums }
       button:disabled { opacity: .53; cursor: default }
       button:active:enabled { filter: brightness(1.25) }
       main { flex: 1; min-width: 0; height: 100vh; height: 100dvh }
@@ -41,7 +41,7 @@
   <body>
     <aside>
       <h1>Taiwanese Remainder</h1>
-      <div id="level"></div>
+      <div id="wheels"></div>
       <div id="steps"></div>
       <div class="actions"><button id="restart">Reset</button><button id="confirm">OK</button></div>
       <p>Use all steps to turn every clock green. Point all hands up.</p>
@@ -49,6 +49,7 @@
       <p>Tap &minus; to undo a step.</p>
       <button id="solve" disabled>Solution</button>
       <p id="choices"></p>
+      <button id="increase" title="Add one step and start with two clocks">Steps++</button>
       <div id="answer" aria-live="polite"></div>
     </aside>
     <main id="board"></main>

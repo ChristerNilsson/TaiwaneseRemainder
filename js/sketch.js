@@ -4,11 +4,11 @@ const ui = {};
 const RED = '#b63349';
 const GREEN = '#08795e';
 const WHITE = '#fff';
-const DELAY = 5; // Seconds per step before the solution is available.
+const DELAY = 1; // Seconds per step before the solution is available.
 let dialRadius = 0;
 let clocks = [];
-let game = {level: 0};
-let N = 60;
+let game = {steps: 1};
+const N = 60;
 let solutionReadyAt = 0;
 
 function modulo(value, divisor) {
@@ -22,7 +22,7 @@ function reset() {
 }
 
 function setup() {
-  for (const id of ['restart', 'confirm', 'solve', 'answer', 'level', 'steps', 'choices', 'board']) {
+  for (const id of ['restart', 'confirm', 'increase', 'solve', 'answer', 'wheels', 'steps', 'choices', 'board']) {
     ui[id] = document.getElementById(id);
   }
   createCanvas(1, 1).parent(ui.board);
@@ -32,12 +32,13 @@ function setup() {
   textStyle(BOLD);
   ui.restart.onclick = reset;
   ui.confirm.onclick = function() {
-    return newGame(game.steps === game.totalSteps ? 1 : -1);
+    const solved = game.steps === game.totalSteps && clocks.every(clock => clock.value === 0);
+    newGame(solved ? 1 : -1);
   };
+  ui.increase.onclick = () => newGame(0, game.steps + 1);
   ui.solve.onclick = function() {
     const {ticks, rests, steps} = game;
-    // Shared links contain only the clock positions. Older puzzles can
-    // have several matching sums, so try each until one fits exactly.
+    // Several sums can match the same clock positions.
     let answer;
     for (let sum = steps * ticks[0]; sum <= steps * _.last(ticks); sum++) {
       if (!ticks.every((tick, i) => sum % tick === rests[i])) continue;
@@ -46,10 +47,11 @@ function setup() {
     }
     ui.answer.textContent = answer ? answer.join(' ') : 'No solution';
   };
-  const params = new URLSearchParams(location.hash.startsWith('#level=') ? location.hash.slice(1) : location.search);
-  if (params.has('level') && params.has('ticks') && params.has('rests')) {
+  const params = new URLSearchParams(location.hash.startsWith('#steps=') ? location.hash.slice(1) : location.search);
+  const steps = Number(params.get('steps'));
+  if (Number.isInteger(steps) && steps >= 1 && steps <= MAX_STEPS && params.has('ticks') && params.has('rests')) {
     game = {
-      level: Number(params.get('level')),
+      steps,
       ticks: params.get('ticks').split(',').map(Number),
       rests: params.get('rests').split(',').map(Number)
     };
@@ -164,19 +166,18 @@ class Clock {
   }
 }
 
-function newGame(delta) {
-  const level = Math.max(0, game.level + delta);
-  game = createProblem(level, game.ticks);
+function newGame(delta, steps = game.steps) {
+  const count = steps === game.steps ? (game.ticks?.length ?? 2) + delta : 2;
+  game = createProblem(game.ticks, steps, Math.max(2, Math.min(30, count)));
   startPuzzle();
 }
 
 function startPuzzle(saved = null) {
-  const {level, ticks, rests} = game;
+  const {steps, ticks, rests} = game;
   // Local files can change their fragment without reloading the page.
   const prefix = location.protocol === 'file:' ? '#' : '?';
-  const puzzle = prefix + 'level=' + level + '&ticks=' + ticks + '&rests=' + rests;
-  N = Math.max(1, Math.floor(map(game.level, 0, 100, 60, 10)));
-  game.steps = stepsForLevel(game.level);
+  const puzzle = prefix + 'steps=' + steps + '&ticks=' + ticks + '&rests=' + rests;
+  ui.increase.disabled = game.steps >= MAX_STEPS;
   game.combinations = combinations(game.steps, game.ticks.length);
   clocks = game.ticks.map((tick, i) => new Clock(game.rests[i], tick));
   game.totalSteps = 0;
@@ -187,7 +188,7 @@ function startPuzzle(saved = null) {
   history.replaceState({puzzle, delay, solutionReadyAt}, '', puzzle);
   updateSolutionButton();
   ui.answer.textContent = '';
-  ui.level.textContent = `Level ${game.level}`;
+  ui.wheels.textContent = `${ticks.length} wheels`;
   ui.choices.textContent = `Combinations: ${short(game.combinations)}`;
   windowResized();
 }
