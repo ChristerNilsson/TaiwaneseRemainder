@@ -6,7 +6,7 @@ Use exactly the number of steps shown.
 
 Make all hands point north (twelve o'clock)
 
-Click on a clock ticks all clocks the number of ticks this clock has.
+Clicking on a clock ticks all clocks the number of ticks this clock has.
 
 Tap the minus button below a clock to undo one step on that clock.
 
